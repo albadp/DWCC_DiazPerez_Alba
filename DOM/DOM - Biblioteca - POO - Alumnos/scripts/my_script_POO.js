@@ -112,35 +112,74 @@ class UI{
         this.resumen = document.querySelector("#resumen")
 
         this.mostrarLibros()
-        // this.showLista()
-        // this.showTabla()
-        // this.showResumen()
-        // this.addEvents()
+        this.addEvents()
     }
 
     mostrarLibros(){
-        
-    }
-
-    showLista(){
-        this.listaLibros.innerHTML=biblioteca.ejemplares.reduce((anterior,actual)=>anterior+`
-        <div>
+        this.listaLibros.innerHTML=""
+        this.libros.forEach(libro => {
+            const div=document.createElement("div")
+            div.innerHTML=`
             <p>
-                <strong>${actual.libro.titulo}</strong> - ${actual.libro.autor}  <button data-id="${actual.libro.isbn}">Prestar</button>
-            </p>
-        </div>
-        `,'')
+                <strong>${libro.titulo}</strong> 
+                - ${libro.autor}  
+                <button data-isbn="${libro.isbn}">Prestar</button>
+            </p>`
+            this.listaLibros.appendChild(div)
+        });
+        this.showTabla()
     }
     showTabla(){
-        
+        this.tablaLibros.innerHTML=this.libros.reduce((anterior,actual)=>{
+            const ejemplares=this.biblioteca.obtenerEjemplares(actual.isbn)
+            const totalEjemplares=ejemplares.length
+            const disponibles=this.biblioteca.disponibles(actual.isbn)
+            const prestados=this.biblioteca.prestados(actual.isbn)
+            return anterior+
+            `<tr>
+                <td>${actual.titulo}</td>
+                <td>${actual.autor}</td>
+                <td>${totalEjemplares}</td>
+                <td>${disponibles}</td>
+                <td>${prestados}</td>
+                <td> <button data-isbn=${actual.isbn}> Devolver </button> </td>
+            </tr>`
+        },'')
+        this.showResumen()
     }
     showResumen(){
         this.resumen.innerHTML=`
-        Total ejemplares: ${ejemplares.count()} | Total prestados: ${ejemplares.count()}  
+        Total ejemplares: ${this.biblioteca.totalEjemplares()} | Total prestados: ${this.biblioteca.totalPrestados()}  
         `
     }
-    addEvents(){
 
+    addEvents(){
+        // Prestar libro
+        this.listaLibros.addEventListener("click",ev=>{
+            let isbn=ev.target.dataset.isbn
+            if(isbn){
+                // console.log(`prestamos ${ev.target.dataset.isbn}`)
+                const resultado=this.biblioteca.prestar(isbn)
+                if(!resultado){
+                    alert(`No hay ejemplares para prestar`)
+                } else{
+                    this.showTabla()
+                }
+            }
+        })
+        // Devolver libro
+        this.tablaLibros.addEventListener("click",ev=>{
+            let isbn=ev.target.dataset.isbn
+            if(isbn){
+                // console.log(`devolvemos ${ev.target.dataset.isbn}`)
+                const resultado=this.biblioteca.devolver(isbn)
+                if(!resultado){
+                    alert(`No hay ejemplares para devolver`)
+                } else{
+                    this.showTabla()
+                }
+            }
+        })
     }
 }
 
@@ -156,6 +195,7 @@ const libros = [
 const biblioteca = new Biblioteca()
 
 biblioteca.agregarEjemplares(libros[0],3)
+biblioteca.agregarEjemplares(libros[1],2)
+biblioteca.agregarEjemplares(libros[2],4)
 
-
-const Interfaz= new UI(libros,ejemplares)
+const Interfaz= new UI(biblioteca,libros)
